@@ -2,11 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { eq } from 'drizzle-orm';
-import express, { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { db } from './src/db/index.ts';
 import { users } from './src/db/schema.ts';
-import { AuthRequest, requireAuth } from './src/middleware/auth.ts';
+import { type AuthRequest, requireAuth } from './src/middleware/auth.ts';
 import { EXCEPTION_CATALOG, LedgerBaseException } from './src/server/exceptions.ts';
 import { ledgerService } from './src/server/ledgerEngine.ts';
 
