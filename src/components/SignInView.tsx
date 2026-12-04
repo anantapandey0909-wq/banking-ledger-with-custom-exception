@@ -1,14 +1,81 @@
-import { ArrowRight, BarChart3, Landmark, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  BarChart3,
+  Check,
+  Copy,
+  Landmark,
+  ShieldCheck,
+} from 'lucide-react';
 import { useState } from 'react';
+import firebaseConfig from '../../firebase-applet-config.json';
+import heroVaultImg from '../assets/images/ledgerx_vault_architecture_1796286449483.jpg';
 
 interface SignInViewProps {
   onSignIn: () => Promise<void>;
   error: string | null;
 }
 
+interface ParsedAuthError {
+  title: string;
+  description: string;
+  domainToCopy?: string;
+  detail: string;
+}
+
+function parseAuthError(error: string): ParsedAuthError {
+  const host =
+    typeof window !== 'undefined' ? window.location.hostname : '';
+
+  if (error.includes('auth/unauthorized-domain')) {
+    return {
+      title: 'This domain is not authorized for Google Sign-In yet',
+      description: `Add "${host}" to Firebase Console → Authentication → Settings → Authorized domains for project "${firebaseConfig.projectId}", then try signing in again.`,
+      domainToCopy: host,
+      detail: error,
+    };
+  }
+
+  if (error.includes('auth/popup-blocked')) {
+    return {
+      title: 'Your browser blocked the sign-in popup',
+      description:
+        'Allow popups for this website in your browser address bar, then click Sign in with Google again.',
+      detail: error,
+    };
+  }
+
+  if (
+    error.includes('auth/popup-closed-by-user') ||
+    error.includes('auth/cancelled-popup-request')
+  ) {
+    return {
+      title: 'Sign-in window was closed',
+      description:
+        'Click Sign in with Google again and finish selecting your Google account in the popup.',
+      detail: error,
+    };
+  }
+
+  if (error.includes('auth/operation-not-allowed')) {
+    return {
+      title: 'Google Sign-In is disabled in Firebase',
+      description: `Enable Google under Firebase Console → Authentication → Sign-in method for project "${firebaseConfig.projectId}".`,
+      detail: error,
+    };
+  }
+
+  return {
+    title: "We couldn't sign you in right now",
+    description: 'Please try again in a moment.',
+    detail: error,
+  };
+}
+
 export function SignInView({ onSignIn, error }: SignInViewProps) {
   const [submitting, setSubmitting] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
 
   const handleClick = async () => {
     setSubmitting(true);
@@ -18,6 +85,14 @@ export function SignInView({ onSignIn, error }: SignInViewProps) {
       setSubmitting(false);
     }
   };
+
+  const handleCopyDomain = async (domain: string) => {
+    await navigator.clipboard.writeText(domain);
+    setCopiedDomain(true);
+    setTimeout(() => setCopiedDomain(false), 1800);
+  };
+
+  const parsedError = error ? parseAuthError(error) : null;
 
   return (
     <div className="min-h-screen bg-[#F5F7FB] text-[#172033] grid lg:grid-cols-12">
@@ -72,12 +147,49 @@ export function SignInView({ onSignIn, error }: SignInViewProps) {
             </p>
           </div>
 
-          {error && (
+          {parsedError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-2"
             >
-              We couldn&apos;t sign you in right now. Please try again.
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 text-[#DC2626] mt-0.5 shrink-0" />
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold text-[#DC2626]">
+                    {parsedError.title}
+                  </p>
+                  <p className="text-xs text-[#172033] leading-relaxed">
+                    {parsedError.description}
+                  </p>
+                </div>
+              </div>
+              {parsedError.domainToCopy && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs">
+                  <span className="truncate font-medium text-[#172033] tabular-nums">
+                    {parsedError.domainToCopy}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyDomain(parsedError.domainToCopy!)}
+                    className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:text-blue-800 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy domain</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+              <p className="text-[11px] text-[#667085] break-words">
+                Details: {parsedError.detail}
+              </p>
             </div>
           )}
 
@@ -136,7 +248,7 @@ export function SignInView({ onSignIn, error }: SignInViewProps) {
       <div className="lg:col-span-6 relative min-h-[360px] lg:min-h-screen bg-[#111827] overflow-hidden">
         {!imgFailed ? (
           <img
-            src="/src/assets/images/ledgerx_vault_architecture_1796286449483.jpg"
+            src={heroVaultImg}
             alt="LedgerX modern banking headquarters"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}

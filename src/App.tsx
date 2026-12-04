@@ -189,9 +189,16 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (err: unknown) {
-      const msg =
+      const code =
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        typeof (err as { code?: unknown }).code === 'string'
+          ? (err as { code: string }).code
+          : '';
+      const message =
         err instanceof Error ? err.message : 'Google sign-in could not complete.';
-      setAuthError(msg);
+      setAuthError(code && !message.includes(code) ? `${code}: ${message}` : message);
     }
   };
 
